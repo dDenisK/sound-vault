@@ -1,12 +1,17 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import {
   CURRENT_YEAR,
+  MAX_RELEASE_YEAR,
   validateRelease,
-  mapApiGenreToLocal
+  mapApiGenreToLocal,
+  isDuplicateRelease
 } from '../models/ReleaseModel';
 import { musicApiService } from '../services/MusicApiService';
+import { useReleaseStore } from '../services/ReleaseContext';
 
 export function useReleaseFormViewModel({ initialData = null, onSubmitSuccess }) {
+  const { releases } = useReleaseStore();
+
   const [title, setTitle] = useState(initialData?.title ?? '');
   const [author, setAuthor] = useState(initialData?.author ?? '');
   const [year, setYear] = useState(initialData?.year ?? CURRENT_YEAR);
@@ -20,7 +25,6 @@ export function useReleaseFormViewModel({ initialData = null, onSubmitSuccess })
   const [coverUrl, setCoverUrl] = useState(initialData?.coverUrl ?? null);
   const [errors, setErrors] = useState({});
 
-  // Стан взаємодії з REST API (iTunes Search API)
   const [apiQuery, setApiQuery] = useState('');
   const [apiResults, setApiResults] = useState([]);
   const [isSearchingApi, setIsSearchingApi] = useState(false);
@@ -28,20 +32,10 @@ export function useReleaseFormViewModel({ initialData = null, onSubmitSuccess })
   const [apiSearchedOnce, setApiSearchedOnce] = useState(false);
   const abortControllerRef = useRef(null);
 
-  useEffect(() => {
-    if (initialData) {
-      setTitle(initialData.title);
-      setAuthor(initialData.author);
-      setYear(initialData.year);
-      setSelectedGenres(initialData.genres);
-      setStatus(initialData.status);
-      setRating(initialData.rating);
-      setIsFavorite(initialData.isFavorite);
-      setNote(initialData.note || '');
-      setCoverUrl(initialData.coverUrl ?? null);
-      setErrors({});
-    }
-  }, [initialData]);
+  const isDuplicate = useMemo(
+    () => isDuplicateRelease(releases, author, title, initialData?.id ?? null),
+    [releases, author, title, initialData?.id]
+  );
 
   const searchCatalogCommand = async () => {
     const trimmed = apiQuery.trim();
@@ -66,7 +60,7 @@ export function useReleaseFormViewModel({ initialData = null, onSubmitSuccess })
     } catch (err) {
       if (err.name !== 'AbortError') {
         setApiError(
-          'Не вдалося отримати дані з iTunes API. Перевірте підключення до Інтернету.'
+          'Не вдалося отримати дані з музичних каталогів. Перевірте підключення до Інтернету.'
         );
         setApiResults([]);
       }
@@ -78,7 +72,10 @@ export function useReleaseFormViewModel({ initialData = null, onSubmitSuccess })
   const applyApiReleaseCommand = (apiItem) => {
     setTitle(apiItem.title);
     setAuthor(apiItem.author);
-    const clampedYear = Math.min(Math.max(Number(apiItem.year) || CURRENT_YEAR, 1900), CURRENT_YEAR);
+    const clampedYear = Math.min(
+      Math.max(Number(apiItem.year) || CURRENT_YEAR, 1900),
+      MAX_RELEASE_YEAR
+    );
     setYear(clampedYear);
     setSelectedGenres(mapApiGenreToLocal(apiItem.rawGenre));
     setCoverUrl(apiItem.coverUrl || null);
@@ -115,8 +112,9 @@ export function useReleaseFormViewModel({ initialData = null, onSubmitSuccess })
         const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.86);
         setCoverUrl(compressedDataUrl);
         setErrors((prev) => {
-          const { cover, ...rest } = prev;
-          return rest;
+          const next = { ...prev };
+          delete next.cover;
+          return next;
         });
       };
       img.src = event.target.result;
@@ -186,6 +184,7 @@ export function useReleaseFormViewModel({ initialData = null, onSubmitSuccess })
     clearCoverCommand,
     uploadCustomCoverCommand,
     errors,
+    isDuplicate,
     previewRelease: {
       id: initialData?.id ?? 0,
       ...formData

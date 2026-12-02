@@ -7,6 +7,7 @@ const ReleaseContext = createContext(null);
 export function ReleaseProvider({ children }) {
   const [releases, setReleases] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [storageError, setStorageError] = useState(null);
   const [theme, setTheme] = useState(() => settingsService.getTheme());
   const [defaultSort, setDefaultSort] = useState(() => settingsService.getDefaultSort());
 
@@ -15,14 +16,38 @@ export function ReleaseProvider({ children }) {
   }, [theme]);
 
   const refreshReleases = useCallback(async () => {
-    const list = await releaseStoreService.getAll();
-    setReleases(list);
-    setIsLoading(false);
+    try {
+      const list = await releaseStoreService.getAll();
+      setReleases(list);
+      setStorageError(null);
+    } catch (err) {
+      setStorageError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    refreshReleases();
-  }, [refreshReleases]);
+    let active = true;
+    releaseStoreService
+      .getAll()
+      .then((list) => {
+        if (!active) return;
+        setReleases(list);
+        setStorageError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setStorageError(err.message);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
@@ -83,8 +108,8 @@ export function ReleaseProvider({ children }) {
     [refreshReleases]
   );
 
-  const resetDemoData = useCallback(async () => {
-    await releaseStoreService.resetToDemo();
+  const clearCatalog = useCallback(async () => {
+    await releaseStoreService.clearCatalog();
     await refreshReleases();
   }, [refreshReleases]);
 
@@ -93,6 +118,7 @@ export function ReleaseProvider({ children }) {
       value={{
         releases,
         isLoading,
+        storageError,
         theme,
         toggleTheme,
         defaultSort,
@@ -103,7 +129,7 @@ export function ReleaseProvider({ children }) {
         toggleFavorite,
         exportBackup,
         importBackup,
-        resetDemoData
+        clearCatalog
       }}
     >
       {children}
@@ -111,6 +137,7 @@ export function ReleaseProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useReleaseStore() {
   const context = useContext(ReleaseContext);
   if (!context) {

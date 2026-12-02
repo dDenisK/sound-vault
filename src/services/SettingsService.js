@@ -5,27 +5,45 @@ const STORAGE_KEYS = {
 
 class SettingsService {
   getTheme() {
-    const saved = localStorage.getItem(STORAGE_KEYS.THEME);
-    return saved === 'light' ? 'light' : 'dark';
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+      return saved === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
   }
 
   setTheme(theme) {
     const validTheme = theme === 'light' ? 'light' : 'dark';
-    localStorage.setItem(STORAGE_KEYS.THEME, validTheme);
+    try {
+      localStorage.setItem(STORAGE_KEYS.THEME, validTheme);
+    } catch (error) {
+      console.warn('Не вдалося зберегти тему у LocalStorage:', error);
+    }
     this.applyThemeToDocument(validTheme);
     return validTheme;
   }
 
   applyThemeToDocument(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
   }
 
   getDefaultSort() {
-    return localStorage.getItem(STORAGE_KEYS.DEFAULT_SORT) || 'newest';
+    try {
+      return localStorage.getItem(STORAGE_KEYS.DEFAULT_SORT) || 'newest';
+    } catch {
+      return 'newest';
+    }
   }
 
   setDefaultSort(sortValue) {
-    localStorage.setItem(STORAGE_KEYS.DEFAULT_SORT, sortValue);
+    try {
+      localStorage.setItem(STORAGE_KEYS.DEFAULT_SORT, sortValue);
+    } catch (error) {
+      console.warn('Не вдалося зберегти сортування у LocalStorage:', error);
+    }
     return sortValue;
   }
 }

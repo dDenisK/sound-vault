@@ -3,6 +3,7 @@ export const MAX_AUTHOR_LENGTH = 100;
 export const MAX_NOTE_LENGTH = 500;
 
 export const CURRENT_YEAR = new Date().getFullYear();
+export const MAX_RELEASE_YEAR = CURRENT_YEAR + 1;
 
 export const DEFAULT_GENRES = [
   'Hip-Hop / Rap',
@@ -24,33 +25,71 @@ export function getAuthorInitials(author) {
 }
 
 export function getStatusBadgeClass(status) {
-  if (status === 'У ротації') return 'badge badge-rotation';
-  if (status === 'Прослухано') return 'badge badge-listened';
-  return 'badge badge-queue';
+  if (status === 'У ротації') return 'status-badge status-rotation';
+  if (status === 'Прослухано') return 'status-badge status-listened';
+  return 'status-badge status-queue';
+}
+
+export function normalizeReleaseKey(author = '', title = '') {
+  const clean = (str) =>
+    str
+      .toLowerCase()
+      .replace(/[([].*?[)\]]/g, ' ')
+      .replace(/\s[-–—]\s(ep|deluxe.*|expanded.*|remaster.*|special.*)$/i, '')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim();
+  return `${clean(author)}|${clean(title)}`;
+}
+
+export function isDuplicateRelease(releases, author, title, excludeId = null) {
+  const targetKey = normalizeReleaseKey(author, title);
+  if (!targetKey || targetKey === '|') return false;
+  return releases.some(
+    (item) =>
+      item.id !== excludeId &&
+      normalizeReleaseKey(item.author, item.title) === targetKey
+  );
 }
 
 export function validateRelease(data) {
   const errors = {};
 
-  if (!data.title || !data.title.trim()) {
+  if (!data.title || !String(data.title).trim()) {
     errors.title = 'Введіть назву релізу';
-  } else if (data.title.trim().length > MAX_TITLE_LENGTH) {
+  } else if (String(data.title).trim().length > MAX_TITLE_LENGTH) {
     errors.title = `Назва не може перевищувати ${MAX_TITLE_LENGTH} символів`;
   }
 
-  if (!data.author || !data.author.trim()) {
+  if (!data.author || !String(data.author).trim()) {
     errors.author = 'Введіть автора релізу';
-  } else if (data.author.trim().length > MAX_AUTHOR_LENGTH) {
+  } else if (String(data.author).trim().length > MAX_AUTHOR_LENGTH) {
     errors.author = `Ім'я автора не може перевищувати ${MAX_AUTHOR_LENGTH} символів`;
   }
 
   const numericYear = Number(data.year);
-  if (!numericYear || numericYear < 1900 || numericYear > CURRENT_YEAR) {
-    errors.year = `Рік має бути від 1900 до ${CURRENT_YEAR}`;
+  if (
+    !Number.isInteger(numericYear) ||
+    numericYear < 1900 ||
+    numericYear > MAX_RELEASE_YEAR
+  ) {
+    errors.year = `Рік має бути цілим числом від 1900 до ${MAX_RELEASE_YEAR}`;
   }
 
   if (!Array.isArray(data.genres) || data.genres.length === 0) {
     errors.genres = 'Оберіть хоча б один жанр';
+  }
+
+  if (!RELEASE_STATUSES.includes(data.status)) {
+    errors.status = 'Оберіть коректний статус прослуховування';
+  }
+
+  const numericRating = Number(data.rating);
+  if (!Number.isFinite(numericRating) || numericRating < 0 || numericRating > 10) {
+    errors.rating = 'Оцінка має бути в діапазоні від 0.0 до 10.0';
+  }
+
+  if (data.note && String(data.note).trim().length > MAX_NOTE_LENGTH) {
+    errors.note = `Нотатка не може перевищувати ${MAX_NOTE_LENGTH} символів`;
   }
 
   return {
@@ -60,16 +99,29 @@ export function validateRelease(data) {
 }
 
 export function createRelease(data, existingId = null) {
+  const parsedRating = Number(data.rating);
+  const safeRating = Number.isFinite(parsedRating)
+    ? Math.min(Math.max(Number(parsedRating.toFixed(1)), 0), 10)
+    : 8.5;
+
+  const safeStatus = RELEASE_STATUSES.includes(data.status)
+    ? data.status
+    : 'У черзі';
+
+  const safeGenres = Array.isArray(data.genres)
+    ? data.genres.map((g) => String(g).trim()).filter(Boolean)
+    : [];
+
   return {
     id: existingId ?? Date.now(),
-    title: data.title.trim(),
-    author: data.author.trim(),
+    title: String(data.title || '').trim(),
+    author: String(data.author || '').trim(),
     year: Number(data.year),
-    genres: [...data.genres],
-    status: data.status || 'У черзі',
-    rating: Number(data.rating),
+    genres: safeGenres.length > 0 ? safeGenres : ['Hip-Hop / Rap'],
+    status: safeStatus,
+    rating: safeRating,
     isFavorite: Boolean(data.isFavorite),
-    note: (data.note || '').trim(),
+    note: String(data.note || '').trim().slice(0, MAX_NOTE_LENGTH),
     coverUrl: data.coverUrl || null,
     createdAt: data.createdAt || new Date().toISOString()
   };
@@ -86,13 +138,26 @@ export function mapApiGenreToLocal(rawGenre = '') {
   if (normalized.includes('pop')) {
     return ['Pop / R&B'];
   }
-  if (normalized.includes('electronic') || normalized.includes('dance') || normalized.includes('house')) {
+  if (
+    normalized.includes('electronic') ||
+    normalized.includes('dance') ||
+    normalized.includes('house')
+  ) {
     return ['Electronic / House'];
   }
-  if (normalized.includes('rock') || normalized.includes('alternative') || normalized.includes('metal') || normalized.includes('indie')) {
+  if (
+    normalized.includes('rock') ||
+    normalized.includes('alternative') ||
+    normalized.includes('metal') ||
+    normalized.includes('indie')
+  ) {
     return ['Rock / Alternative'];
   }
-  if (normalized.includes('jazz') || normalized.includes('instrumental') || normalized.includes('classical')) {
+  if (
+    normalized.includes('jazz') ||
+    normalized.includes('instrumental') ||
+    normalized.includes('classical')
+  ) {
     return ['Jazz / Instrumental'];
   }
   if (rawGenre.trim()) {

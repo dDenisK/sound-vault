@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState} from 'react';
 import { Link } from 'react-router-dom';
 import {
   CURRENT_YEAR,
@@ -123,6 +123,7 @@ function EditReleaseForm({ release, onSave, onCancel }) {
 export default function ReleaseDetailsPage() {
   const {
     release,
+    isLoading,
     isEditing,
     goBackCommand,
     startEditCommand,
@@ -133,11 +134,15 @@ export default function ReleaseDetailsPage() {
     deleteReleaseCommand
   } = useReleaseDetailsViewModel();
 
-  const [coverFailed, setCoverFailed] = useState(false);
+  const [failedCoverUrl, setFailedCoverUrl] = useState(null);
 
-  useEffect(() => {
-    setCoverFailed(false);
-  }, [release?.coverUrl]);
+  if (isLoading) {
+    return (
+      <section className="panel empty-state">
+        <p>Завантаження даних релізу...</p>
+      </section>
+    );
+  }
 
   if (!release) {
     return (
@@ -153,7 +158,7 @@ export default function ReleaseDetailsPage() {
     );
   }
 
-  const showCover = Boolean(release.coverUrl) && !coverFailed;
+  const showCover = Boolean(release.coverUrl) && failedCoverUrl !== release.coverUrl;
 
   return (
     <div className="page-stack">
@@ -184,7 +189,7 @@ export default function ReleaseDetailsPage() {
                   src={release.coverUrl}
                   alt={`Обкладинка ${release.title}`}
                   className="details-cover-img"
-                  onError={() => setCoverFailed(true)}
+                  onError={() => setFailedCoverUrl(release.coverUrl)}
                 />
               ) : (
                 <div className="details-vinyl-disc" aria-hidden="true">

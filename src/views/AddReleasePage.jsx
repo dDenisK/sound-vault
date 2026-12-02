@@ -34,16 +34,16 @@ export default function AddReleasePage() {
         <span className="panel-hint">CREATE // REST API + FORM</span>
       </div>
 
-      {/* Панель живого пошуку через iTunes Search API (ЛБ №4) */}
+      {/* Панель живого пошуку релізів (MusicBrainz + iTunes) */}
       <section className="panel api-search-panel">
         <div className="panel-header">
           <div>
-            <h2>Швидкий пошук у каталозі iTunes API</h2>
+            <h2>Швидкий пошук релізу в музичних каталогах</h2>
             <p className="panel-subtitle">
               Знайдіть реліз у мережі, щоб автоматично заповнити поля та завантажити обкладинку
             </p>
           </div>
-          <span className="panel-hint">REST API // GET</span>
+          <span className="panel-hint">MUSICBRAINZ + ITUNES // GET</span>
         </div>
 
         <div className="api-search-bar">
@@ -65,14 +65,14 @@ export default function AddReleasePage() {
             onClick={vm.searchCatalogCommand}
             disabled={vm.isSearchingApi}
           >
-            {vm.isSearchingApi ? 'Пошук...' : 'Знайти в API'}
+            {vm.isSearchingApi ? 'Пошук...' : 'Знайти реліз'}
           </button>
         </div>
 
         {vm.isSearchingApi && (
           <div className="api-status-box">
             <span className="api-spinner" aria-hidden="true" />
-            <span>Виконується запит до iTunes Search API...</span>
+            <span>Пошук у MusicBrainz та iTunes...</span>
           </div>
         )}
 
@@ -119,7 +119,8 @@ export default function AddReleasePage() {
           vm.apiSearchedOnce &&
           vm.apiResults.length === 0 && (
             <p className="api-empty-hint">
-              За вашим запитом альбомів не знайдено. Спробуйте змінити ключові слова.
+              За вашим запитом альбомів не знайдено. Спробуйте вказати виконавця й назву разом
+              або додайте реліз вручну у формі нижче.
             </p>
           )}
       </section>

@@ -54,7 +54,11 @@ export default function DashboardPage() {
         <div className="panel kpi-card">
           <span className="kpi-label">Середня оцінка</span>
           <strong className="kpi-value accent">{stats.averageRating} / 10</strong>
-          <span className="kpi-sub">На основі всіх записів</span>
+          <span className="kpi-sub">
+            {stats.listenedCount > 0
+            ? `На основі ${stats.listenedCount} прослуханих`
+            : 'Немає прослуханих релізів'}
+          </span>
         </div>
 
         <div className="panel kpi-card">

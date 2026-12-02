@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useReleaseStore } from '../services/ReleaseContext';
 
 export default function AboutPage() {
-  const { releases, exportBackup, importBackup, resetDemoData } = useReleaseStore();
+  const { releases, exportBackup, importBackup, clearCatalog } = useReleaseStore();
   const fileInputRef = useRef(null);
   const [storageMessage, setStorageMessage] = useState('');
 
@@ -20,31 +20,51 @@ export default function AboutPage() {
   };
 
   const handleImportFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const file = e.target.files?.[0];
+  if (!file) return;
 
-    try {
-      const text = await file.text();
-      const importedCount = await importBackup(text);
-      setStorageMessage(`Успішно відновлено ${importedCount} записів у IndexedDB.`);
-    } catch (err) {
-      setStorageMessage(`Помилка імпорту: ${err.message}`);
-    } finally {
-      e.target.value = '';
-    }
-  };
+  if (
+    releases.length > 0 &&
+    !window.confirm(
+      `Імпорт замінить усі поточні записи в каталозі (${releases.length} шт.). Продовжити?`
+    )
+  ) {
+    e.target.value = '';
+    return;
+  }
+
+  try {
+    const text = await file.text();
+    const importedCount = await importBackup(text);
+    setStorageMessage(`Успішно відновлено ${importedCount} записів у IndexedDB.`);
+  } catch (err) {
+    setStorageMessage(`Помилка імпорту: ${err.message}`);
+  } finally {
+    e.target.value = '';
+  }
+};
 
   const handleResetDemo = async () => {
-    await resetDemoData();
-    setStorageMessage('Каталог повністю очищено. База даних IndexedDB готова до нових записів.');
-  };
+  if (releases.length === 0) {
+    setStorageMessage('Каталог уже порожній.');
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Ви впевнені, що хочете повністю очистити каталог (${releases.length} записів)?`
+  );
+  if (!confirmed) return;
+
+  await clearCatalog();
+  setStorageMessage('Каталог повністю очищено. База даних IndexedDB готова до нових записів.');
+};
 
   return (
     <div className="page-stack">
       <section className="panel">
         <div className="panel-header">
           <h2>Про проєкт SoundVault</h2>
-          <span className="panel-hint">COLOPHON // v4.0</span>
+          <span className="panel-hint">COLOPHON // v5.0</span>
         </div>
 
         <p className="about-lead">
@@ -59,7 +79,7 @@ export default function AboutPage() {
             <p>
               Логіка застосунку розділена на 4 рівні: <strong>Model</strong>{' '}
               (схема даних та валідація), <strong>Services &amp; DB</strong>{' '}
-              (IndexedDB через Dexie.js, LocalStorage та iTunes Search REST API),{' '}
+              (IndexedDB через Dexie.js, LocalStorage та REST API MusicBrainz і iTunes Search),{' '}
               <strong>ViewModel</strong> (кастомні хуки бізнес-логіки) та{' '}
               <strong>View</strong> (декларативні сторінки інтерфейсу).
             </p>
@@ -69,7 +89,7 @@ export default function AboutPage() {
             <h3>Технологічний стек</h3>
             <p>
               React 19, Vite, React Router DOM, IndexedDB (Dexie.js), Web Storage
-              API (LocalStorage), Fetch REST API (iTunes Search API) та сучасний
+              API (LocalStorage), Fetch/JSONP REST API (MusicBrainz, iTunes Search, Cover Art Archive) та сучасний
               CSS3 (Custom Properties, Grid, Flexbox).
             </p>
           </div>
@@ -172,8 +192,10 @@ export default function AboutPage() {
             <div>
               <strong>Інтеграція з мережевими REST API</strong>
               <p>
-                Пошук альбомів у каталозі iTunes Search API, автозаповнення
-                метаданих форми та завантаження реальних обкладинок релізів.
+                Одночасний пошук альбомів у MusicBrainz та iTunes Search API з
+                об'єднанням і ранжуванням результатів, автозаповнення метаданих
+                форми та завантаження реальних обкладинок релізів (iTunes,
+                Cover Art Archive).
               </p>
             </div>
           </div>

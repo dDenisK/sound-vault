@@ -81,7 +81,6 @@ function fetchJsonp(url, signal = null, timeoutMs = 10000) {
   });
 }
 
-// Звичайний fetch (MusicBrainz підтримує CORS) з таймаутом та зовнішнім signal
 async function fetchJson(url, signal = null, timeoutMs = 10000) {
   if (signal?.aborted) throw abortError();
 
@@ -98,7 +97,9 @@ async function fetchJson(url, signal = null, timeoutMs = 10000) {
     return await response.json();
   } catch (err) {
     if (err.name === 'AbortError' && !signal?.aborted) {
-      throw new Error('Час очікування відповіді від MusicBrainz вичерпано');
+      throw new Error('Час очікування відповіді від MusicBrainz вичерпано', {
+        cause: err
+      });
     }
     throw err;
   } finally {
@@ -125,7 +126,6 @@ function sleep(ms, signal = null) {
   });
 }
 
-// Перевіряє, що картинка реально існує (Cover Art Archive повертає 404, якщо обкладинки немає)
 function probeImage(url, timeoutMs = COVER_PROBE_TIMEOUT_MS) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -151,7 +151,6 @@ function normalize(text = '') {
     .trim();
 }
 
-// Ключ для дедуплікації: прибираємо "(Deluxe Edition)", "[Explicit]", "- EP" тощо
 function makeKey(author, title) {
   const cleanTitle = (title || '')
     .replace(/[([].*?[)\]]/g, ' ')
@@ -257,7 +256,6 @@ class MusicApiService {
     const data = await fetchJsonp(`${ITUNES_API_URL}?${params.toString()}`, signal);
     const rawResults = Array.isArray(data.results) ? data.results : [];
 
-    // Відсіюємо сингли (1 трек або суфікс "- Single")
     const albumsOnly = rawResults.filter((item) => {
       const name = (item.collectionName || '').toLowerCase();
       const isSingleByTitle = name.endsWith('- single') || name.endsWith('(single)');
@@ -292,7 +290,6 @@ class MusicApiService {
       return this._cache.get(cacheKey);
     }
 
-    // Обидва джерела паралельно; збій одного не ламає пошук
     const [mbResult, itunesResult] = await Promise.allSettled([
       this._searchMusicBrainz(trimmed, signal),
       this._searchItunes(trimmed, signal)
@@ -307,8 +304,6 @@ class MusicApiService {
     const mbItems = mbResult.status === 'fulfilled' ? mbResult.value : [];
     const itunesItems = itunesResult.status === 'fulfilled' ? itunesResult.value : [];
 
-    // Злиття: MusicBrainz — основа (повний каталог, оригінальний рік),
-    // iTunes — обкладинка 600x600 і чистий жанр для збігів.
     const merged = new Map();
     for (const item of mbItems) {
       const key = makeKey(item.author, item.title);
@@ -340,7 +335,6 @@ class MusicApiService {
       .slice(0, MAX_RESULTS)
       .map(({ item }) => item);
 
-    // Для релізів без обкладинки iTunes пробуємо Cover Art Archive
     await Promise.all(
       ranked.map(async (item) => {
         if (!item.coverUrl && item._caaCoverUrl && (await probeImage(item._caaCoverUrl))) {
@@ -361,7 +355,6 @@ class MusicApiService {
       coverUrl: item.coverUrl
     }));
 
-    // Неповну видачу (одне з джерел впало) не кешуємо
     if (mbResult.status === 'fulfilled' && itunesResult.status === 'fulfilled') {
       this._cache.set(cacheKey, result);
     }

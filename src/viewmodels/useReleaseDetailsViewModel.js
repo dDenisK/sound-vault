@@ -5,7 +5,8 @@ import { useReleaseStore } from '../services/ReleaseContext';
 export function useReleaseDetailsViewModel() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { releases, updateRelease, deleteRelease, toggleFavorite } = useReleaseStore();
+  const { releases, isLoading, updateRelease, deleteRelease, toggleFavorite } =
+    useReleaseStore();
 
   const [isEditing, setIsEditing] = useState(false);
 
@@ -43,12 +44,18 @@ export function useReleaseDetailsViewModel() {
 
   const deleteReleaseCommand = async () => {
     if (!release) return;
+    const confirmed = window.confirm(
+      `Ви впевнені, що хочете видалити реліз «${release.title}»?`
+    );
+    if (!confirmed) return;
+
     await deleteRelease(release.id);
     navigate('/library', { replace: true });
   };
 
   return {
     release,
+    isLoading,
     isEditing,
     goBackCommand,
     startEditCommand,

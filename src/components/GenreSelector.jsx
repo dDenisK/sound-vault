@@ -1,11 +1,22 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { DEFAULT_GENRES } from '../models/ReleaseModel';
 
 export default function GenreSelector({ selectedGenres, onChange, error }) {
-  const [customGenres, setCustomGenres] = useState(() =>
-    selectedGenres.filter((g) => !DEFAULT_GENRES.includes(g))
-  );
+  const [createdCustomGenres, setCreatedCustomGenres] = useState([]);
   const [customInput, setCustomInput] = useState('');
+
+  const extraGenres = useMemo(() => {
+    const combined = [...createdCustomGenres];
+    for (const genre of selectedGenres) {
+      if (
+        !DEFAULT_GENRES.includes(genre) &&
+        !combined.some((g) => g.toLowerCase() === genre.toLowerCase())
+      ) {
+        combined.push(genre);
+      }
+    }
+    return combined;
+  }, [createdCustomGenres, selectedGenres]);
 
   const toggleGenre = (genre) => {
     if (selectedGenres.includes(genre)) {
@@ -19,13 +30,13 @@ export default function GenreSelector({ selectedGenres, onChange, error }) {
     const trimmed = customInput.trim();
     if (!trimmed) return;
 
-    const allExisting = [...DEFAULT_GENRES, ...customGenres];
+    const allExisting = [...DEFAULT_GENRES, ...extraGenres];
     const alreadyExists = allExisting.some(
       (g) => g.toLowerCase() === trimmed.toLowerCase()
     );
 
     if (!alreadyExists) {
-      setCustomGenres([...customGenres, trimmed]);
+      setCreatedCustomGenres((prev) => [...prev, trimmed]);
     }
 
     if (!selectedGenres.some((g) => g.toLowerCase() === trimmed.toLowerCase())) {
@@ -37,7 +48,7 @@ export default function GenreSelector({ selectedGenres, onChange, error }) {
 
   const handleRemoveCustom = (e, genreToRemove) => {
     e.stopPropagation();
-    setCustomGenres(customGenres.filter((g) => g !== genreToRemove));
+    setCreatedCustomGenres((prev) => prev.filter((g) => g !== genreToRemove));
     onChange(selectedGenres.filter((g) => g !== genreToRemove));
   };
 
@@ -59,7 +70,7 @@ export default function GenreSelector({ selectedGenres, onChange, error }) {
           );
         })}
 
-        {customGenres.map((genre) => {
+        {extraGenres.map((genre) => {
           const isSelected = selectedGenres.includes(genre);
           return (
             <button
@@ -70,9 +81,18 @@ export default function GenreSelector({ selectedGenres, onChange, error }) {
             >
               <span>{isSelected ? `✓ ${genre}` : genre}</span>
               <span
+                role="button"
+                tabIndex={0}
                 className="tag-remove-btn"
-                title="Видалити власний тег"
+                title="Видалити тег"
+                aria-label={`Видалити тег ${genre}`}
                 onClick={(e) => handleRemoveCustom(e, genre)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleRemoveCustom(e, genre);
+                  }
+                }}
               >
                 ×
               </span>

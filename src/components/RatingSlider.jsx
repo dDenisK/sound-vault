@@ -1,6 +1,6 @@
 export default function RatingSlider({ value, onChange, label = 'Особиста оцінка' }) {
   const numericValue = Number(value);
-  const sliderPercent = ((numericValue - 1) / 9) * 100;
+  const sliderPercent = (numericValue / 10) * 100;
 
   return (
     <div className="form-group">
@@ -11,7 +11,7 @@ export default function RatingSlider({ value, onChange, label = 'Особист�
       <input
         id="rating-slider"
         type="range"
-        min="1"
+        min="0"
         max="10"
         step="0.1"
         value={numericValue}

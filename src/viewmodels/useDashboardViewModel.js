@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useReleaseStore } from '../services/ReleaseContext';
 
 export function useDashboardViewModel() {
-  const { releases, toggleFavorite } = useReleaseStore();
+  const { releases, isLoading, toggleFavorite } = useReleaseStore();
   const navigate = useNavigate();
 
   const stats = useMemo(() => {
@@ -11,12 +11,17 @@ export function useDashboardViewModel() {
     const favoritesCount = releases.filter((r) => r.isFavorite).length;
     const inQueueCount = releases.filter((r) => r.status === 'У черзі').length;
     const inRotationCount = releases.filter((r) => r.status === 'У ротації').length;
-    const listenedCount = releases.filter((r) => r.status === 'Прослухано').length;
+
+    const listenedReleases = releases.filter((r) => r.status === 'Прослухано');
+    const listenedCount = listenedReleases.length;
 
     const averageRating =
-      total > 0
-        ? (releases.reduce((acc, r) => acc + Number(r.rating), 0) / total).toFixed(1)
-        : '0.0';
+      listenedCount > 0
+        ? (
+            listenedReleases.reduce((acc, r) => acc + Number(r.rating), 0) /
+            listenedCount
+          ).toFixed(1)
+        : '—';
 
     const genreCounts = {};
     releases.forEach((r) => {
@@ -51,6 +56,7 @@ export function useDashboardViewModel() {
   const toggleFavoriteCommand = (id) => toggleFavorite(id);
 
   return {
+    isLoading,
     stats,
     inRotationReleases,
     recentReleases,

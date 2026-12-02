@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAuthorInitials, getStatusBadgeClass } from '../models/ReleaseModel';
 
@@ -9,11 +9,7 @@ export default function ReleaseCard({
   isPreview = false
 }) {
   const navigate = useNavigate();
-  const [coverFailed, setCoverFailed] = useState(false);
-
-  useEffect(() => {
-    setCoverFailed(false);
-  }, [release.coverUrl]);
+  const [failedUrl, setFailedUrl] = useState(null);
 
   const handleCardClick = () => {
     if (!isPreview) {
@@ -21,7 +17,21 @@ export default function ReleaseCard({
     }
   };
 
-  const showCover = Boolean(release.coverUrl) && !coverFailed;
+  const handleCardKeyDown = (e) => {
+    if (!isPreview && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      navigate(`/release/${release.id}`);
+    }
+  };
+
+  const handleDeleteClick = () => {
+    if (!onDelete) return;
+    if (window.confirm(`Видалити реліз «${release.title}» (${release.author})?`)) {
+      onDelete(release.id);
+    }
+  };
+
+  const showCover = Boolean(release.coverUrl) && failedUrl !== release.coverUrl;
 
   return (
     <article
@@ -29,6 +39,10 @@ export default function ReleaseCard({
         !isPreview ? 'clickable' : ''
       }`}
       onClick={handleCardClick}
+      onKeyDown={handleCardKeyDown}
+      tabIndex={!isPreview ? 0 : undefined}
+      role={!isPreview ? 'button' : undefined}
+      aria-label={!isPreview ? `Відкрити деталі релізу ${release.title}` : undefined}
     >
       <div className="release-card-left">
         {showCover ? (
@@ -36,7 +50,7 @@ export default function ReleaseCard({
             src={release.coverUrl}
             alt={`Обкладинка ${release.title}`}
             className="release-cover-img"
-            onError={() => setCoverFailed(true)}
+            onError={() => setFailedUrl(release.coverUrl)}
           />
         ) : (
           <div className="cover-placeholder" aria-hidden="true">
@@ -71,7 +85,11 @@ export default function ReleaseCard({
       </div>
 
       {!isPreview && (
-        <div className="card-actions" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="card-actions"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
           {onToggleFavorite && (
             <button
               type="button"
@@ -90,7 +108,7 @@ export default function ReleaseCard({
             <button
               type="button"
               className="btn btn-danger"
-              onClick={() => onDelete(release.id)}
+              onClick={handleDeleteClick}
             >
               Видалити
             </button>
