@@ -1,4 +1,6 @@
-const ITUNES_SEARCH_URL = 'https://itunes.apple.com/search';
+const ITUNES_API_URL = import.meta.env.PROD
+  ? '/api/itunes'
+  : 'https://itunes.apple.com/search';
 
 class MusicApiService {
   constructor() {
