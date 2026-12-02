@@ -1,0 +1,75 @@
+:root {
+  --bg-canvas: #0d0d0f;
+  --bg-surface: #16161a;
+  --bg-surface-elevated: #1e1e24;
+  --bg-input: #111114;
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(255, 255, 255, 0.16);
+
+  --text-primary: #f3f0ea;
+  --text-secondary: #9a958e;
+  --text-muted: #66625c;
+
+  --accent-amber: #e59853;
+  --accent-amber-hover: #f0a663;
+  --accent-amber-glow: rgba(229, 152, 83, 0.14);
+
+  --status-queue-bg: rgba(154, 149, 142, 0.12);
+  --status-queue-text: #b8b2a9;
+  --status-rotation-bg: rgba(56, 189, 248, 0.12);
+  --status-rotation-text: #7dd3fc;
+  --status-listened-bg: rgba(52, 211, 153, 0.12);
+  --status-listened-text: #6ee7b7;
+
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.12);
+
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+/* Світла журнальна тема */
+:root[data-theme='light'] {
+  --bg-canvas: #f4f1ea;
+  --bg-surface: #fcfaf5;
+  --bg-surface-elevated: #ffffff;
+  --bg-input: #ede8de;
+
+  --border-subtle: rgba(24, 22, 19, 0.1);
+  --border-hover: rgba(24, 22, 19, 0.22);
+
+  --text-primary: #1a1816;
+  --text-secondary: #5c564e;
+  --text-muted: #8a8277;
+
+  --accent-amber: #c77226;
+  --accent-amber-hover: #b3621b;
+  --accent-amber-glow: rgba(199, 114, 38, 0.13);
+
+  --status-queue-bg: rgba(92, 86, 78, 0.12);
+  --status-queue-text: #4d4841;
+  --status-rotation-bg: rgba(2, 132, 199, 0.12);
+  --status-rotation-text: #0369a1;
+  --status-listened-bg: rgba(5, 150, 105, 0.12);
+  --status-listened-text: #047857;
+
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
